@@ -1,0 +1,174 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!android", "!src-tauri"] },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": { "useImportExtensions": "error" },
+      "suspicious": { "noConsole": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "#domain/**",
+                      "#content/**",
+                      "#application/**",
+                      "#infrastructure/**",
+                      "#presentation/**",
+                      "three"
+                    ],
+                    "message": "Shared helpers must not depend on any layer."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/domain/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "#content/**",
+                      "#application/**",
+                      "#infrastructure/**",
+                      "#presentation/**",
+                      "three"
+                    ],
+                    "message": "The domain layer may only use #shared."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "The domain must run without a browser.",
+                  "document": "The domain must run without a browser.",
+                  "navigator": "The domain must run without a browser.",
+                  "localStorage": "The domain must run without a browser.",
+                  "performance": "Pass time in as an argument."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/content/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["#application/**", "#infrastructure/**", "#presentation/**", "three"],
+                    "message": "Content may only use #domain types and #shared."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/application/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["#infrastructure/**", "#presentation/**", "three"],
+                    "message": "The application layer talks to the outside through its ports."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "Use a port instead.",
+                  "document": "Use a port instead.",
+                  "navigator": "Use a port instead.",
+                  "localStorage": "Use a port instead."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/infrastructure/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["#presentation/**", "three"],
+                    "message": "Adapters must not depend on the user interface."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/presentation/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["#infrastructure/**"],
+                    "message": "The user interface receives adapters from main.ts."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
