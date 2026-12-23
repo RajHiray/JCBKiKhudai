@@ -1,0 +1,48 @@
+{
+  "name": "jcbkikhudai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A 3D practice game for learning the rear excavator arm of a backhoe loader.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "imports": {
+    "#shared/*": "./src/shared/*",
+    "#domain/*": "./src/domain/*",
+    "#content/*": "./src/content/*",
+    "#application/*": "./src/application/*",
+    "#infrastructure/*": "./src/infrastructure/*",
+    "#presentation/*": "./src/presentation/*"
+  },
+  "scripts": {
+    "dev": "vite --mode web",
+    "build": "npm run build:web && npm run build:single",
+    "build:web": "vite build --mode web",
+    "build:single": "vite build --mode single",
+    "build:app": "vite build --mode app",
+    "preview": "vite preview --mode web",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "validate": "npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run test:e2e"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
