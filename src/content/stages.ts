@@ -5,7 +5,7 @@ import type { TrenchDefinition } from '#domain/exercises/trench.ts';
 import { type ArmPose, poseForTeeth, type ToothTarget } from '#domain/machine/geometry.ts';
 
 /*
- * Targets and pass marks for every stage. Change the numbers here to tune the game. The wording is in text/en.ts.
+ * Targets and pass marks for every stage. Change the numbers here to tune the game. The wording is in en.ts and en-lessons.ts.
  * Angles are in degrees and distances in metres from the swing post.
  */
 

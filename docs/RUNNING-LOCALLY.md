@@ -4,11 +4,11 @@ This works the same on Windows, macOS and Linux.
 
 ## What you need
 
-| Tool | Version | What it is for | Check it with |
-|---|---|---|---|
-| [Node.js](https://nodejs.org/) | 24 or newer (26 recommended) | Runs and builds the game. It includes npm, which downloads the packages | `node --version` |
-| [Git](https://git-scm.com/downloads) | Any current version | Downloads the code. You can also use **Code > Download ZIP** on GitHub | `git --version` |
-| A web browser | Any current version | Plays the game. The automatic browser tests need [Google Chrome](https://www.google.com/chrome/) | |
+| Tool                                 | Version                      | What it is for                                                                                   | Check it with    |
+| ------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------ | ---------------- |
+| [Node.js](https://nodejs.org/)       | 24 or newer (26 recommended) | Runs and builds the game. It includes npm, which downloads the packages                          | `node --version` |
+| [Git](https://git-scm.com/downloads) | Any current version          | Downloads the code. You can also use **Code > Download ZIP** on GitHub                           | `git --version`  |
+| A web browser                        | Any current version          | Plays the game. The automatic browser tests need [Google Chrome](https://www.google.com/chrome/) |                  |
 
 You also need an internet connection the first time, to download the packages. After that the game runs offline.
 
@@ -59,35 +59,35 @@ To look at any stage straight away, go to **Settings** and turn on **Open all st
 
 ## Controls
 
-| Device | Left stick | Right stick |
-|---|---|---|
-| Keyboard | W A S D | Arrow keys |
+| Device       | Left stick              | Right stick              |
+| ------------ | ----------------------- | ------------------------ |
+| Keyboard     | W A S D                 | Arrow keys               |
 | Touch screen | Round stick on the left | Round stick on the right |
-| Gamepad | Left thumbstick | Right thumbstick |
+| Gamepad      | Left thumbstick         | Right thumbstick         |
 
-Hold `Shift` for half speed on the keyboard. Press `Esc` to pause. You can switch between devices at any time.
+Hold `Shift` to move slowly on the keyboard. Press `Esc` to pause. You can switch between devices at any time.
 
 ## Useful commands
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Starts the game and reloads it when the code changes |
-| `npm run build` | Makes the web version in `dist/web` and the single file in `dist/single` |
-| `npm run preview` | Serves the finished web version at <http://localhost:4173> |
-| `npm test` | Runs the unit tests |
-| `npm run test:e2e` | Plays the finished builds in Google Chrome. Run `npm run build` first |
-| `npm run format` | Formats the code and fixes simple problems |
-| `npm run validate` | Runs every check: lint, types, tests, builds and browser tests |
+| Command            | What it does                                                             |
+| ------------------ | ------------------------------------------------------------------------ |
+| `npm run dev`      | Starts the game and reloads it when the code changes                     |
+| `npm run build`    | Makes the web version in `dist/web` and the single file in `dist/single` |
+| `npm run preview`  | Serves the finished web version at <http://localhost:4173>               |
+| `npm test`         | Runs the unit tests                                                      |
+| `npm run test:e2e` | Plays the finished builds in Google Chrome. Run `npm run build` first    |
+| `npm run format`   | Formats the code and fixes simple problems                               |
+| `npm run validate` | Runs every check: lint, types, tests, builds and browser tests           |
 
 ## If something goes wrong
 
-| What you see | What to do |
-|---|---|
-| `node` or `npm` is not recognised | Install Node.js, then close and reopen the terminal |
-| PowerShell says running scripts is disabled | Use Command Prompt instead of PowerShell |
-| `npm ci` warns about an unsupported engine | Your Node.js is older than 24. Install a newer one |
-| The game says it cannot show 3D graphics | Turn on hardware acceleration in the browser's settings, or try another browser |
-| The game is slow | In the game, go to **Settings > Picture** and choose **Faster, for older devices** |
-| Port 5173 is busy | The game starts on the next free port. Use the address shown in the terminal |
-| `localhost:4173` shows an old version | Reload twice. The offline copy updates in the background |
-| Browser tests cannot find Chrome | Install Google Chrome |
+| What you see                                | What to do                                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `node` or `npm` is not recognised           | Install Node.js, then close and reopen the terminal                                |
+| PowerShell says running scripts is disabled | Use Command Prompt instead of PowerShell                                           |
+| `npm ci` warns about an unsupported engine  | Your Node.js is older than 24. Install a newer one                                 |
+| The game says it cannot show 3D graphics    | Turn on hardware acceleration in the browser's settings, or try another browser    |
+| The game is slow                            | In the game, go to **Settings > Picture** and choose **Faster, for older devices** |
+| Port 5173 is busy                           | The game starts on the next free port. Use the address shown in the terminal       |
+| `localhost:4173` shows an old version       | Reload twice. The offline copy updates in the background                           |
+| Browser tests cannot find Chrome            | Install Google Chrome                                                              |

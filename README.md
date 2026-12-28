@@ -1,41 +1,67 @@
 # JCBkiKhudai
 
-A game for learning to operate the rear excavator arm of a JCB backhoe loader, one joystick movement at a time.
+A 3D practice game for learning to operate the rear excavator arm of a JCB backhoe loader, one joystick movement at a time. It runs on your own computer and works with a touch screen, a keyboard or a gamepad.
 
-> **Status: planning.** There is no playable version yet. The full plan is in [PLAN.md](PLAN.md).
+## Play it
+
+You need [Node.js](https://nodejs.org/) 24 or newer. Open a terminal and run:
+
+```sh
+git clone https://github.com/RajHiray/JCBKiKhudai.git
+cd JCBKiKhudai
+npm ci
+npm run dev
+```
+
+Then open <http://localhost:5173>.
+
+> Until pull request #1 is merged, the game is on its branch. Run `git switch copilot/plan-and-project-setup` after `cd JCBKiKhudai`.
+
+**[Run the game on your computer](docs/RUNNING-LOCALLY.md)** explains every step. It also shows how to make one file you can double-click, how to play on a phone, and what to do if something goes wrong.
 
 ## What you will practise
 
-- Boom, dipper, bucket and swing, one at a time
-- Smooth movement with both joysticks together
-- Setting the bucket teeth at the correct angle and filling the bucket
-- The full dig, swing, dump and repeat cycle
-- Digging a level trench
+| Stages    | What you learn                                                      |
+| --------- | ------------------------------------------------------------------- |
+| 0         | Checking and setting up the machine safely                          |
+| 1 to 4    | Boom, dipper, bucket and swing, one at a time                       |
+| 5 to 8    | Smooth movement, both sticks together, arm position and teeth angle |
+| 9 and 10  | Filling the bucket, then the full dig, swing, dump and repeat cycle |
+| 11 and 12 | Digging a level trench, then a whole job without hints              |
 
-## How it will work
+For each practice stage you read a short lesson, watch the movement, practise it at half speed with hints, and then take a test. Passing opens the next stage. Free Dig, an open field with no score, opens after stage 9.
 
-There is one setup stage and 12 practice stages. Each practice stage shows which stick to move, what the machine does, the steps, the common beginner mistake and a practical tip. You watch the movement, practise it with hints, then take a test. The last stage is a full job with no hints.
+## Controls
 
-## Ways to play
+| Device                              | Left stick              | Right stick              |
+| ----------------------------------- | ----------------------- | ------------------------ |
+| Touch screen                        | Round stick on the left | Round stick on the right |
+| Keyboard                            | W A S D                 | Arrow keys               |
+| Gamepad (closest to real joysticks) | Left thumbstick         | Right thumbstick         |
 
-- **Gamepad:** two thumbsticks, the closest low-cost match to real joysticks
-- **Touch screen:** two on-screen joysticks on a touch laptop, tablet or phone
-- **Keyboard:** W A S D for the left stick and the arrow keys for the right
-
-You will be able to switch between them at any time, and every menu and button will work by touch alone. Details are under [touch screens](PLAN.md#touch-screens) in the plan.
+You can switch between them at any time, and every menu and button works by touch alone.
 
 ## Check your joystick pattern first
 
-Backhoe loaders do not all use the same joystick pattern. On some machines the left stick raises the boom (SAE), and on others the right stick does (ISO). The game will support both, plus custom layouts, and will not pick one for you. See [how to confirm your control pattern](PLAN.md#1-confirm-your-control-pattern-first).
+Backhoe loaders do not all use the same joystick pattern. On some machines the left stick raises the boom (SAE), and on others the right stick does (ISO). The game supports both, plus custom layouts, and does not pick one for you. See [how to confirm your control pattern](PLAN.md#1-confirm-your-control-pattern-first).
 
-## Planned platforms
+## Where it runs
 
-1. Web browser, including offline play on a PC
-2. Windows `.exe`
-3. Android
-4. iOS, if needed
+| Platform        | How to get it                                               |
+| --------------- | ----------------------------------------------------------- |
+| Web browser     | Run it as above, or make one file you can double-click      |
+| Windows         | An installer and a portable `.exe`, built by GitHub Actions |
+| Android         | An `.apk`, built by GitHub Actions                          |
+| iPhone and iPad | No app yet                                                  |
 
-The plan is to build one web game with TypeScript and Three.js, then package the same code for each platform. The reasons are in the [technology section](PLAN.md#6-technology).
+[Build the game and its apps](docs/BUILDING.md) explains where to download the finished files and how to build them yourself.
+
+## Documentation
+
+- [Run the game on your computer](docs/RUNNING-LOCALLY.md): what to install, steps, commands and fixes
+- [Build the game and its apps](docs/BUILDING.md): the build pipeline, Windows and Android
+- [Architecture](docs/ARCHITECTURE.md): how the code is organised and where to change things
+- [Game plan](PLAN.md): every stage in detail, the reasons behind the design, and its sources
 
 ## Safety
 

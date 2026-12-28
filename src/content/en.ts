@@ -175,7 +175,7 @@ export const ENGLISH: GameText = {
     inputTitle: 'Check your controls',
     inputHelp: 'Move both sticks and watch them respond. You can switch between inputs at any time.',
     inputKeyboard:
-      'Keyboard: W A S D is the left stick and the arrow keys are the right stick. Hold Shift for half speed.',
+      'Keyboard: W A S D is the left stick and the arrow keys are the right stick. Hold Shift to move slowly.',
     inputGamepad: 'Gamepad: use the two thumbsticks. Press any button first so the browser can find it.',
     inputTouch: 'Touch: drag the two round sticks. Use both hands at the same time.',
     inputBoth: 'Now move both sticks at the same time.',

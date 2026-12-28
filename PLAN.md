@@ -1,6 +1,6 @@
 # JCBkiKhudai: game plan
 
-**Status:** planning only. No game code has been written.
+**Status:** built. Stages 0 to 12 and Free Dig are playable. To start, see [Run the game on your computer](docs/RUNNING-LOCALLY.md). What still needs you is in [section 7](#7-build-order).
 
 JCBkiKhudai is a 3D practice game for learning the rear excavator arm of a JCB backhoe loader. You play with two joysticks, as in the real cab, and go from single movements to digging a full trench.
 
@@ -10,8 +10,8 @@ The plan in brief:
 
 - **Stages:** one setup stage and 12 practice stages, covering all 12 techniques on your list.
 - **Controls:** gamepad, keyboard or touch screen, including touch laptops. Every screen works by touch alone.
-- **Technology:** one web game built with TypeScript and Three.js. The same code is later packaged as a Windows `.exe`, an Android app and, if you want it, an iOS app.
-- **Needed from you first:** which joystick raises the boom on your machine. Without that, the game cannot know which directions are correct for you.
+- **Technology:** one web game built with TypeScript and Three.js. The same code is packaged as a Windows `.exe` and an Android app, and could become an iOS app if you want it.
+- **Needed from you:** which joystick raises the boom on your machine. The game asks this when it starts, because it cannot know which directions are correct for you.
 
 ## Contents
 
@@ -49,7 +49,7 @@ Only the boom and dipper change hands. In both patterns, swing is on the left st
 2. Ask a qualified operator to show you which stick raises the boom.
 3. Ask whether the machine has a pattern switch. If it does, check it every time before you start.
 
-The game will have no default pattern. It asks "Which stick raises the boom?" and then shows the full table so you can compare every direction with your decal.
+The game has no default pattern. It asks "Which stick raises the boom?" and then shows the full table so you can compare every direction with your decal.
 
 | Your answer    | What the game does                                                         |
 | -------------- | -------------------------------------------------------------------------- |
