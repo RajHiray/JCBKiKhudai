@@ -1,0 +1,146 @@
+import type { CDPSession, Locator, Page } from '@playwright/test';
+import { expect, readGauge, startAsKnownPlayer, test } from './support.ts';
+
+/* Everything here uses taps and drags only. The same tests run as a touch laptop and as a phone. */
+
+interface Finger {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+const centreOf = async (target: Locator): Promise<{ x: number; y: number }> => {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('The stick is not on the screen');
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+/** Real touch events with several fingers, which ordinary taps cannot make. */
+class Hands {
+  readonly #session: CDPSession;
+
+  constructor(session: CDPSession) {
+    this.#session = session;
+  }
+
+  static async on(page: Page): Promise<Hands> {
+    return new Hands(await page.context().newCDPSession(page));
+  }
+
+  async press(...fingers: readonly Finger[]): Promise<void> {
+    await this.#send('touchStart', fingers);
+  }
+
+  async drag(...fingers: readonly Finger[]): Promise<void> {
+    await this.#send('touchMove', fingers);
+  }
+
+  /** Lifts every finger, or all except the ones given. */
+  async lift(...remaining: readonly Finger[]): Promise<void> {
+    await this.#send(remaining.length > 0 ? 'touchMove' : 'touchEnd', remaining);
+  }
+
+  async #send(type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: readonly Finger[]): Promise<void> {
+    await this.#session.send('Input.dispatchTouchEvent', { type, touchPoints: [...touchPoints] });
+  }
+}
+
+const stick = (page: Page, side: 'left' | 'right'): Locator =>
+  page.locator(`[data-stick="${side}"] .pad-base`);
+
+test('a new player gets to the first lesson by touch alone', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Left stick' }).tap();
+  await page.getByRole('button', { name: 'Yes, this matches my machine' }).tap();
+
+  const hands = await Hands.on(page);
+  const left = { id: 1, ...(await centreOf(stick(page, 'left'))) };
+  const right = { id: 2, ...(await centreOf(stick(page, 'right'))) };
+  await hands.press(left, right);
+  await hands.drag({ ...left, y: left.y - 45 }, { ...right, x: right.x + 45 });
+  await expect(page.getByText('Both sticks work together.')).toBeVisible();
+  await expect(page.getByText('You are using: touch')).toBeVisible();
+  await hands.lift();
+
+  await page.getByRole('button', { name: 'Continue' }).tap();
+  await page.getByRole('button', { name: 'Stage 0' }).tap();
+  await page.getByRole('button', { name: 'Start' }).tap();
+  await expect(page.getByRole('heading', { name: 'What is this part called?' })).toBeVisible();
+});
+
+test('two fingers move two parts of the arm together, and letting go stops it', async ({ page }) => {
+  await startAsKnownPlayer(page, { isEverythingOpen: true });
+  await page.goto('/#/stage/7/test');
+  // The first touch anywhere brings up the sticks.
+  await page.locator('.site').tap({ position: { x: 300, y: 200 } });
+  await expect(stick(page, 'left')).toBeVisible();
+
+  const hands = await Hands.on(page);
+  const left = { id: 1, ...(await centreOf(stick(page, 'left'))) };
+  const right = { id: 2, ...(await centreOf(stick(page, 'right'))) };
+  const start = (await readGauge(page)).value;
+  await hands.press(left, right);
+  // A small pull is slow, so the boom does not reach its upper limit during the test.
+  const pulledLeft = { ...left, y: left.y + 18 };
+  await hands.drag(pulledLeft, { ...right, y: right.y - 18 });
+  await expect.poll(async () => (await readGauge(page)).value).toBeGreaterThan(start + 2);
+  const knobs = page.locator('.pad-knob');
+  for (const index of [0, 1]) await expect(knobs.nth(index)).not.toHaveCSS('translate', '0px');
+
+  // One hand lets go. The other keeps working.
+  await hands.lift(pulledLeft);
+  const oneHand = (await readGauge(page)).value;
+  await expect.poll(async () => (await readGauge(page)).value).toBeGreaterThan(oneHand + 2);
+  await hands.lift();
+  await page.waitForTimeout(900);
+  const stopped = (await readGauge(page)).value;
+  await page.waitForTimeout(400);
+  expect((await readGauge(page)).value).toBeCloseTo(stopped, 1);
+});
+
+test('every button is big enough for a finger', async ({ page }) => {
+  await startAsKnownPlayer(page, { isEverythingOpen: true });
+  for (const place of [
+    'controls',
+    'input',
+    'stages',
+    'settings',
+    'stage/1',
+    'stage/0/test',
+    'stage/9/practise',
+  ]) {
+    await page.goto(`/#/${place}`);
+    const targets = page.locator(
+      'button:visible, select:visible, input[type=range]:visible, label.check:visible',
+    );
+    await expect(targets.first()).toBeVisible();
+    for (const target of await targets.all()) {
+      const box = await target.boundingBox();
+      const name = `"${(await target.textContent())?.trim()}" on ${place}`;
+      expect(box?.height, `height of ${name}`).toBeGreaterThanOrEqual(48);
+      expect(box?.width, `width of ${name}`).toBeGreaterThanOrEqual(48);
+    }
+  }
+});
+
+test('stick size and place can be changed in settings and are kept', async ({ page }) => {
+  await startAsKnownPlayer(page);
+  await page.goto('/#/settings');
+  const before = await stick(page, 'left').boundingBox();
+  await page.getByLabel('Size').fill('228');
+  await page.getByLabel('Distance from the bottom').fill('24');
+  const after = await stick(page, 'left').boundingBox();
+  expect(after?.width).toBeGreaterThan((before?.width ?? 0) + 40);
+  await page.reload();
+  expect((await stick(page, 'left').boundingBox())?.width).toBeCloseTo(after?.width ?? 0, 0);
+});
+
+test('the page does not scroll or zoom while playing', async ({ page }) => {
+  await startAsKnownPlayer(page, { isEverythingOpen: true });
+  await page.goto('/#/stage/9/practise');
+  const hands = await Hands.on(page);
+  await hands.press({ id: 1, x: 400, y: 250 });
+  await hands.drag({ id: 1, x: 400, y: 60 });
+  await hands.lift();
+  expect(await page.evaluate(() => [window.scrollY, window.visualViewport?.scale])).toEqual([0, 1]);
+});
