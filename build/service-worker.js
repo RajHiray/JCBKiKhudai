@@ -9,7 +9,8 @@ const FILES = __FILES__;
 self.addEventListener('install', (event) => {
   const download = async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll(FILES);
+    // Skips the browser's own cache, which may still hold the start page of the release before this one.
+    await cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })));
     await self.skipWaiting();
   };
   event.waitUntil(download());

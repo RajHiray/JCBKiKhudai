@@ -117,6 +117,29 @@ const stopInZone = async (page: Page): Promise<void> => {
   }
 };
 
+test('restarting the questions starts with fresh answers', async ({ page }) => {
+  await startAsKnownPlayer(page);
+  await page.goto('/#/stage/0/test');
+  const mistake = page.locator('.panel').getByRole('alert');
+  const restart = async (): Promise<void> => {
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await page.getByRole('button', { name: 'Restart' }).click();
+  };
+  const guess = async (): Promise<void> => {
+    await page.locator('.choices button').first().click();
+    await page.waitForTimeout(300);
+  };
+  await guess();
+  // A right guess moves on to the next question, so try again until the first question has a wrong answer.
+  while (!(await mistake.isVisible())) {
+    await restart();
+    await guess();
+  }
+  await restart();
+  await expect(mistake).toBeHidden();
+  await expect(page.locator('.choices button:disabled')).toHaveCount(0);
+});
+
 test('stage 1 can be passed with the keyboard, and the score is saved', async ({ page }) => {
   await startAsKnownPlayer(page, { passed: [0] });
   await page.goto('/#/stage/1/test');
@@ -156,12 +179,13 @@ test('a gamepad moves the arm', async ({ page }) => {
   await expect.poll(async () => (await readGauge(page)).value).toBeGreaterThan(before + 5);
 });
 
-test('pausing stops the arm and Escape goes on', async ({ page }) => {
+test('Escape pauses the arm, and Escape again goes on', async ({ page }) => {
   await startAsKnownPlayer(page, { passed: [0] });
   await page.goto('/#/stage/1/watch');
   const start = (await readGauge(page)).value;
   await expect.poll(async () => (await readGauge(page)).value).toBeGreaterThan(start + 2);
-  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   const paused = (await readGauge(page)).value;
   await page.waitForTimeout(500);

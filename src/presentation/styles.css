@@ -435,12 +435,15 @@ input[type="checkbox"] {
 }
 
 @media (width >= 760px) {
+  /* Large sticks can reach the middle of a phone. The page stays wide enough, and on top, to change them back. */
   .page.with-sticks {
-    max-width: calc(100vw - 2 * (var(--stick-size) + var(--stick-side) + 12px));
+    max-width: max(380px, calc(100vw - 2 * (var(--stick-size) + var(--stick-side) + 12px)));
     padding-bottom: 24px;
   }
 
   .page.with-sticks .card {
+    position: relative;
+    z-index: 6;
     width: min(100%, 680px);
     margin: 0 auto;
   }

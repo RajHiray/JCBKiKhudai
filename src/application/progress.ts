@@ -15,10 +15,13 @@ export interface CourseOutline {
 
 const KEY = 'jcbkikhudai.progress';
 
+const isCount = (value: unknown, most: number): boolean =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) <= most;
+
 const isRecord = (value: unknown): value is StageRecord => {
   if (typeof value !== 'object' || value === null) return false;
   const { points, stars } = value as Partial<StageRecord>;
-  return Number.isInteger(points) && Number.isInteger(stars);
+  return isCount(points, 100) && isCount(stars, 3);
 };
 
 const readRecords = (text: string | null, stages: readonly number[]): Map<number, StageRecord> => {

@@ -2,7 +2,7 @@ import type { GameText } from '#content/text.ts';
 import type { Gauge, Mistake } from '#domain/exercises/exercise.ts';
 import type { CameraView, StageRun } from '#domain/exercises/stage-run.ts';
 import { clamp, progressBetween } from '#shared/math.ts';
-import { button, element, setText } from '../ui/dom.ts';
+import { button, element, setText, withSecondFinger } from '../ui/dom.ts';
 import { clockText, fill, progressText, taskText } from '../ui/format.ts';
 
 const VIEWS: readonly CameraView[] = ['cab', 'side', 'top'];
@@ -81,19 +81,16 @@ export class Hud {
       side: text.screens.viewSide,
       top: text.screens.viewTop,
     };
-    const viewButtons = VIEWS.map((name) =>
-      button(
-        names[name],
-        () => {
-          for (const [index, other] of viewButtons.entries()) {
-            other.setAttribute('aria-pressed', String(VIEWS[index] === name));
-          }
-          onView(name);
-        },
-        'plain',
-        { 'aria-pressed': String(name === view) },
-      ),
-    );
+    const viewButtons = VIEWS.map((name) => {
+      const choose = (): void => {
+        for (const [index, other] of viewButtons.entries()) {
+          other.setAttribute('aria-pressed', String(VIEWS[index] === name));
+        }
+        onView(name);
+      };
+      const isChosen = { 'aria-pressed': String(name === view) };
+      return withSecondFinger(button(names[name], choose, 'plain', isChosen), choose);
+    });
     this.#notice.hidden = true;
     this.element = element(
       'div',
@@ -113,7 +110,7 @@ export class Hud {
           'div',
           { class: 'hud-buttons' },
           !isViewFixed && element('div', { class: 'view-buttons' }, ...viewButtons),
-          button(text.screens.pause, onPause),
+          withSecondFinger(button(text.screens.pause, onPause), onPause),
         ),
       ),
     );

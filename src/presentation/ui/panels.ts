@@ -1,5 +1,5 @@
 import type { GameText } from '#content/text.ts';
-import type { ProcedureOption } from '#domain/exercises/procedure.ts';
+import type { Procedure, ProcedureOption } from '#domain/exercises/procedure.ts';
 import { SCORE_CATEGORIES } from '#domain/exercises/scoring.ts';
 import type { RunResult, StageRun } from '#domain/exercises/stage-run.ts';
 import { button, element, setText } from './dom.ts';
@@ -11,7 +11,8 @@ export class ProcedurePanel {
   readonly element = element('section', { class: 'panel stack' });
   readonly #text: GameText;
   readonly #onAnswer: (option: ProcedureOption) => boolean;
-  #asked = '';
+  #asked: Procedure | null = null;
+  #step = 0;
 
   constructor(text: GameText, onAnswer: (option: ProcedureOption) => boolean) {
     this.#text = text;
@@ -21,10 +22,11 @@ export class ProcedurePanel {
   update({ exercise }: StageRun): void {
     const { procedure } = exercise;
     this.element.hidden = procedure === null;
-    if (!procedure) return;
-    const question = `${procedure.kind} ${procedure.completed.length}`;
-    if (question === this.#asked) return;
-    this.#asked = question;
+    const step = procedure?.completed.length ?? 0;
+    // A restart brings a new procedure that can be at the same step as the old one.
+    if (!procedure || (procedure === this.#asked && step === this.#step)) return;
+    this.#asked = procedure;
+    this.#step = step;
 
     const { screens, choices } = this.#text;
     const isAboutParts = procedure.kind === 'parts';

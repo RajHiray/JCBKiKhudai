@@ -88,6 +88,14 @@ describe('progress', () => {
     progress.reset();
     expect(progress.best(0)).toBeNull();
   });
+
+  test.for(['{', '{"0":{"points":70,"stars":4}}', '{"0":{"points":-1,"stars":1}}'])(
+    'an impossible saved score is ignored: %s',
+    (saved) => {
+      const store = memoryStore({ 'jcbkikhudai.progress': saved });
+      expect(new ProgressService(store, OUTLINE).best(0)).toBeNull();
+    },
+  );
 });
 
 describe('stick input', () => {

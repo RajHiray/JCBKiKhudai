@@ -155,8 +155,11 @@ export const playScreen = (context: GameContext, stage: StageDefinition, mode: R
   const noteTouch = ({ pointerType }: PointerEvent): void => {
     if (pointerType === 'touch') input.noteUse('touch');
   };
-  const pauseOnEscape = ({ key }: KeyboardEvent): void => {
-    if (key === 'Escape') pause();
+  const pauseOnEscape = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    // Without this, the key press that opens the window, or holding the key down, would close it again.
+    if (!dialog?.open || event.repeat) event.preventDefault();
+    pause();
   };
   const sizes = new ResizeObserver(() => site.resize());
   sizes.observe(box);

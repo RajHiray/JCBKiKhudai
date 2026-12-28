@@ -43,6 +43,15 @@ export const button = (
     label,
   );
 
+/** Also reacts to a second finger. Browsers send no click for it while the first finger holds a stick. */
+export const withSecondFinger = (target: HTMLButtonElement, onTap: () => void): HTMLButtonElement => {
+  target.addEventListener('pointerup', ({ pointerType, isPrimary, clientX, clientY }) => {
+    const isStillOver = target.contains(document.elementFromPoint(clientX, clientY));
+    if (pointerType === 'touch' && !isPrimary && isStillOver) onTap();
+  });
+  return target;
+};
+
 /** The heading a screen starts with. It takes the focus, so screen readers announce the new screen. */
 export const screenHeading = (title: string): HTMLHeadingElement =>
   element('h1', { attributes: { tabindex: '-1' } }, title);

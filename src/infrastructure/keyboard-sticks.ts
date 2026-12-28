@@ -39,6 +39,12 @@ export class KeyboardSticks implements StickSource {
       this.#pressed.delete(event.code);
     });
     target.addEventListener('blur', () => this.#pressed.clear());
+    for (const type of ['keydown', 'keyup'] as const) {
+      target.addEventListener(type, ({ key }) => {
+        // While Cmd is held, a Mac does not report that other keys were let go.
+        if (key === 'Meta') this.#pressed.clear();
+      });
+    }
   }
 
   setActive(isActive: boolean): void {
