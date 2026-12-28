@@ -1,0 +1,21 @@
+[package]
+name = "jcbkikhudai"
+version = "0.1.0"
+description = "A 3D practice game for learning the rear excavator arm of a backhoe loader."
+repository = "https://github.com/RajHiray/JCBKiKhudai"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+
+[build-dependencies]
+tauri-build = "2.8.1"
+
+[dependencies]
+tauri = "2.13.1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
