@@ -120,7 +120,9 @@ export class CyclesExercise extends BucketsExercise<CyclesDefinition> {
     const { spill } = observation;
     if (spill) {
       const distance = distanceFromLane(spill.at, lane);
-      if (distance > 0 && distance < setback) this.#nearEdge += spill.volume;
+      // Soil may fall back into the lane while digging, but once it is carried it has to leave the lane.
+      const isAllowedInLane = distance === 0 && !this.bucketful.isCarrying;
+      if (distance < setback && !isAllowedInLane) this.#nearEdge += spill.volume;
     }
     const moment = this.bucketful.update(observation);
     if (moment === 'lifted') this.fills.add(this.bucketful.fill);

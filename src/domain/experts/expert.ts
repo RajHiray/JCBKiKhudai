@@ -1,5 +1,5 @@
 import { toRadians } from '#shared/math.ts';
-import { NO_COMMANDS } from '../controls/movements.ts';
+import { type Commands, MACHINE_FUNCTIONS, NO_COMMANDS } from '../controls/movements.ts';
 import { CyclesExercise, FillExercise } from '../exercises/buckets.ts';
 import { CarryWaterExercise } from '../exercises/carry-water.ts';
 import type { Exercise } from '../exercises/exercise.ts';
@@ -8,24 +8,56 @@ import { PathsExercise, SWING_PATH_REACH } from '../exercises/paths.ts';
 import { StopsExercise } from '../exercises/stops.ts';
 import { TouchesExercise } from '../exercises/touches.ts';
 import { TrenchExercise } from '../exercises/trench.ts';
+import type { ArmPose } from '../machine/geometry.ts';
+import type { Observation } from '../worksite/observation.ts';
 import { surfaceUnder } from '../worksite/resistance.ts';
 import { diggingExpert, parkingExpert } from './digging-expert.ts';
-import { bucketFor, type Expert, smoothly, steer, steerTeeth } from './steering.ts';
+import { bucketFor, type Expert, freeing, smoothly, steer, steerTeeth } from './steering.ts';
 
 const USUAL_RATE = 2.5;
 const GENTLE_RATE = 0.4;
 
-const stopsExpert =
-  (exercise: StopsExercise): Expert =>
-  (observation) => {
-    const { target, measure } = exercise;
+/** Where the boom belongs, above its start, in a stage that begins by raising it. In degrees. */
+const RAISED = 16;
+/** Parts of the arm that a stage does not use may move this many degrees before they are brought back... */
+const DRIFT = 12;
+/** ...to within this many degrees. */
+const TIDY = 2;
+
+const lift = (observation: Observation): Commands =>
+  steer(observation, { boom: observation.pose.boom + 10 }, 0.5);
+
+const stopsExpert = (exercise: StopsExercise): Expert => {
+  const { measure } = exercise;
+  const used = measure === 'attackAngle' ? 'bucket' : measure;
+  const unused = MACHINE_FUNCTIONS.filter((joint) => joint !== used);
+  let home: ArmPose | null = null;
+  let isTidying = false;
+
+  /** A learner can move any part, so the others go back to where the markers are safe to reach. */
+  const tidyUp = (observation: Observation, usual: ArmPose): Commands | null => {
+    const { pose, contact } = observation;
+    const isTouching = contact !== 'none';
+    const target = { ...usual, [used]: pose[used] };
+    const drift = Math.max(...unused.map((joint) => Math.abs(pose[joint] - target[joint])));
+    isTidying = isTouching || drift > (isTidying ? TIDY : DRIFT);
+    if (!isTidying) return null;
+    return isTouching ? lift(observation) : steer(observation, target, 0.5);
+  };
+
+  return (observation) => {
+    const { target } = exercise;
     const { pose } = observation;
+    home ??= { ...pose, boom: pose.boom + (exercise.isPrepared ? 0 : RAISED) };
     if (!target || exercise.isPersonInArea) return NO_COMMANDS;
-    if (!exercise.isPrepared) return steer(observation, { boom: pose.boom + 10 }, 0.5);
-    const value = exercise.isArmed ? target.value : target.value - 3 * target.tolerance;
+    if (!exercise.isPrepared) return lift(observation);
+    const tidying = tidyUp(observation, home);
+    if (tidying) return tidying;
+    const value = exercise.isArmed ? target.value : exercise.wayOutOf(target);
     if (measure === 'attackAngle') return steer(observation, { bucket: bucketFor(observation, value) }, 0.6);
     return steer(observation, { [measure]: value }, 0.6);
   };
+};
 
 const carryWaterExpert =
   (exercise: CarryWaterExercise): Expert =>
@@ -46,6 +78,7 @@ const pathsExpert =
   (observation) => {
     const aim = exercise.aimPoint(0.1);
     if (!aim) return NO_COMMANDS;
+    if (!exercise.isFollowing && observation.contact !== 'none') return lift(observation);
     const pace = exercise.isFollowing ? 0.4 : 0.6;
     if (exercise.current?.plane === 'arm') {
       return steerTeeth(observation, { ...aim, attackAngle: PATH_ANGLE, swing: 0 }, pace);
@@ -72,7 +105,7 @@ const touchesExpert = (exercise: TouchesExercise): Expert => {
     const attackAngle = exercise.definition.attack?.value ?? FLAG_ANGLE;
     if (!exercise.isLifted) {
       isLowering = false;
-      return steer(observation, { boom: pose.boom + 10 }, 0.5);
+      return lift(observation);
     }
     const isOver =
       Math.abs(geometry.teeth.reach - reach) < 0.03 &&
@@ -97,10 +130,10 @@ const jobExpert = (exercise: JobExercise): Expert => {
 
 /** An operator who knows how to do the given exercise. */
 export const expertFor = (exercise: Exercise): Expert => {
-  if (exercise instanceof StopsExercise) return smoothly(stopsExpert(exercise), USUAL_RATE);
+  if (exercise instanceof StopsExercise) return smoothly(freeing(stopsExpert(exercise)), USUAL_RATE);
   if (exercise instanceof CarryWaterExercise) return smoothly(carryWaterExpert(exercise), GENTLE_RATE);
-  if (exercise instanceof PathsExercise) return smoothly(pathsExpert(exercise), USUAL_RATE);
-  if (exercise instanceof TouchesExercise) return smoothly(touchesExpert(exercise), USUAL_RATE);
+  if (exercise instanceof PathsExercise) return smoothly(freeing(pathsExpert(exercise)), USUAL_RATE);
+  if (exercise instanceof TouchesExercise) return smoothly(freeing(touchesExpert(exercise)), USUAL_RATE);
   if (exercise instanceof FillExercise || exercise instanceof CyclesExercise) {
     return smoothly(diggingExpert(exercise.definition), USUAL_RATE);
   }

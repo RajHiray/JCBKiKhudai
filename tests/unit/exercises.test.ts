@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { type Commands, NO_COMMANDS } from '#domain/controls/movements.ts';
+import { SAE_PATTERN } from '#domain/controls/pattern.ts';
 import type { Mistake } from '#domain/exercises/exercise.ts';
 import { SETUP_STEPS } from '#domain/exercises/procedure.ts';
 import { type StageDefinition, StageRun } from '#domain/exercises/stage-run.ts';
 import { expertFor } from '#domain/experts/expert.ts';
 import { TICK } from '#domain/worksite/observation.ts';
+import { clamp } from '#shared/math.ts';
 import { seededRandom } from '#shared/random.ts';
-import { poseAt, stageById } from './support.ts';
+import { poseAt, runWithExpert, stageById } from './support.ts';
 
 const start = (stage: StageDefinition, mode: 'test' | 'practise' = 'test'): StageRun =>
   new StageRun(stage, mode, seededRandom(3));
@@ -36,6 +38,21 @@ describe('stopping at a marker', () => {
     expect(run.exercise.progress.done).toBe(0);
   });
 
+  test('the way out of a marker that comes up again has room', () => {
+    for (const stage of [1, 2, 3, 4].map(stageById)) {
+      if (stage.exercise.kind !== 'stops') throw new Error(`Stage ${stage.id} has no markers`);
+      const markers = [...new Set(stage.exercise.sequence)];
+      for (const marker of markers) {
+        const exercise = { ...stage.exercise, sequence: [marker, marker, ...markers] };
+        const { result, mistakes } = runWithExpert({ ...stage, exercise }, 'test', SAE_PATTERN);
+        expect({ isPassed: result?.isPassed, mistakes }, `stage ${stage.id}, ${marker.name}`).toEqual({
+          isPassed: true,
+          mistakes: [],
+        });
+      }
+    }
+  });
+
   test('a test ends after too many mistakes and practice does not', () => {
     const waveAbout = (run: StageRun): void => {
       for (let round = 0; round < 12; round += 1) press(run, { boom: round % 2 ? -0.7 : 0.7 }, 1.6);
@@ -52,6 +69,13 @@ describe('stopping at a marker', () => {
   });
 });
 
+test('one swing with a low bucket is one mistake', () => {
+  const run = start(stageById(4));
+  const mistakes = press(run, { swing: 0.5 }, 1);
+  expect(mistakes.filter((mistake) => mistake === 'lowSwing')).toHaveLength(1);
+  expect(run.status).toBe('running');
+});
+
 describe('a person in the swing area', () => {
   const swingUntilSomeoneAppears = (): StageRun => {
     const run = start(stageById(4));
@@ -59,6 +83,22 @@ describe('a person in the swing area', () => {
     while (run.exercise.task.key !== 'stopForPerson') run.step(expert(run.observation));
     return run;
   };
+
+  test('comes twice, however slowly the arm swings', () => {
+    const run = start(stageById(4));
+    const expert = expertFor(run.exercise);
+    let people = 0;
+    let wasThere = false;
+    while (run.status === 'running') {
+      const { boom, swing } = expert(run.observation);
+      run.step({ ...NO_COMMANDS, boom, swing: clamp(swing, -0.12, 0.12) });
+      const isThere = run.exercise.task.key === 'stopForPerson';
+      if (isThere && !wasThere) people += 1;
+      wasThere = isThere;
+    }
+    expect(run.status).toBe('passed');
+    expect(people).toBe(2);
+  });
 
   test('stopping at once keeps the test going', () => {
     const run = swingUntilSomeoneAppears();
@@ -117,6 +157,14 @@ test('dumping beside the trench is a mistake', () => {
     mistakes.push(...run.step(expert(run.observation)).filter((mistake) => mistake === 'nearEdge'));
   }
   expect(mistakes).toEqual(['nearEdge']);
+  expect(run.exercise.progress.done).toBe(0);
+});
+
+test('emptying the bucket where it was filled is not a cycle', () => {
+  const run = start(stageById(10), 'practise');
+  const expert = expertFor(run.exercise);
+  while (run.exercise.task.key !== 'dumpOnPile') run.step({ ...expert(run.observation), swing: 0 });
+  expect(press(run, { bucket: -1 }, 5)).toContain('nearEdge');
   expect(run.exercise.progress.done).toBe(0);
 });
 

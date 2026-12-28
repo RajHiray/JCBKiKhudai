@@ -1,4 +1,4 @@
-import { clamp } from '#shared/math.ts';
+import { clamp, mean } from '#shared/math.ts';
 import { type GroundPoint, groundPoint } from '../machine/geometry.ts';
 import { type Observation, TICK } from '../worksite/observation.ts';
 import {
@@ -36,6 +36,8 @@ export interface StopsDefinition {
 }
 
 const STILL = 2;
+/** Someone walks in once the arm has swung this far, in degrees, so a slow swing meets them too. */
+const SWING_BEFORE_WALKER = 8;
 const WALKER_SECONDS_TO_STOP = 1.8;
 const WALKER_SECONDS_TO_LEAVE = 2.5;
 const WALKER_DISTANCE = 3.4;
@@ -66,7 +68,8 @@ export class StopsExercise implements Exercise {
   #approach: 1 | -1 | null = null;
   #heldFor = 0;
   #wasTouching = false;
-  #movingFor = 0;
+  #isSwingingLow = false;
+  #swung = 0;
   #walkersLeft: number;
   #walker: Walker | null = null;
 
@@ -88,6 +91,12 @@ export class StopsExercise implements Exercise {
 
   get isArmed(): boolean {
     return this.#isArmed;
+  }
+
+  /** Where to go before trying a marker again: toward the other markers, because the arm has room there. */
+  wayOutOf({ value, tolerance }: StopTarget): number {
+    const middle = mean(this.#definition.sequence.map((other) => other.value));
+    return value + (middle < value ? -3 : 3) * tolerance;
   }
 
   get isPrepared(): boolean {
@@ -153,7 +162,9 @@ export class StopsExercise implements Exercise {
 
     if (!this.#isPrepared) {
       this.#isPrepared = this.#isRaised(observation);
-      if (Math.abs(observation.velocity.swing) > 6 && observation.clearance < 0.3) mistakes.push('lowSwing');
+      const isSwingingLow = Math.abs(observation.velocity.swing) > 6 && observation.clearance < 0.3;
+      if (isSwingingLow && !this.#isSwingingLow) mistakes.push('lowSwing');
+      this.#isSwingingLow = isSwingingLow;
       return mistakes;
     }
     if (this.#watchForPerson(observation, mistakes)) return mistakes;
@@ -201,15 +212,16 @@ export class StopsExercise implements Exercise {
     this.#isSpoiled = false;
     this.#approach = null;
     this.#heldFor = 0;
+    this.#swung = 0;
   }
 
   /** Sends someone into the swing area now and then. Returns true while the arm has to stand still. */
   #watchForPerson(observation: Observation, mistakes: Mistake[]): boolean {
     const speed = observation.velocity.swing;
-    this.#movingFor = Math.abs(speed) > 6 ? this.#movingFor + TICK : 0;
+    this.#swung += Math.abs(speed) * TICK;
     const isDue =
       this.#walkersLeft > 0 && this.#done >= (this.#definition.walkers ?? 0) - this.#walkersLeft + 1;
-    if (!this.#walker && isDue && this.#movingFor > 0.4) {
+    if (!this.#walker && isDue && this.#swung > SWING_BEFORE_WALKER) {
       const swing = clamp(observation.pose.swing + Math.sign(speed) * 35, -85, 85);
       this.#walker = { at: groundPoint(WALKER_DISTANCE, swing), seconds: 0, stillFor: 0, isReported: false };
       this.#walkersLeft -= 1;

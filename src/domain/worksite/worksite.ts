@@ -27,8 +27,8 @@ const JERK_TICKS = 6;
 const STALL_SECONDS = 0.4;
 /** A problem must be gone this long before it is reported again. */
 const REPORT_AGAIN_SECONDS = 1;
-/** Digging closer to the machine than this undermines the stabilisers. */
-export const NO_DIG_DISTANCE = 1.5;
+/** Digging in this area undermines the stabilisers: how far it reaches behind and to each side, in metres. */
+export const NO_DIG_ZONE = { distance: 1.5, halfWidth: 1.3 };
 /** Scratches are harmless. A hole deeper than this lets the ground give way. */
 const UNDERMINING_DEPTH = 0.15;
 const TOUCHING = 0.015;
@@ -77,7 +77,6 @@ export class Worksite {
   }
 
   #moveArm(commands: Commands, events: SiteEvent[]): Map<MachineFunction, Obstacle> {
-    const pose: Joints = { ...this.#pose };
     const obstacles = new Map<MachineFunction, Obstacle>();
     for (const joint of MACHINE_FUNCTIONS) {
       const { speed, acceleration, min, max } = MACHINE.joints[joint];
@@ -90,11 +89,11 @@ export class Worksite {
       const reached = next === min || next === max ? 0 : allowed;
       if (Math.abs(wanted) - Math.abs(reached) > HARD_STOP * top) this.#report('impact', events);
       if (share < 0.12) obstacles.set(joint, obstacle);
-      pose[joint] = next;
       this.#velocity[joint] = reached;
+      // The next joint is checked from here, so two joints moving together cannot slip past an obstacle.
+      this.#pose = { ...this.#pose, [joint]: next };
+      this.#geometry = armGeometry(this.#pose);
     }
-    this.#pose = pose;
-    this.#geometry = armGeometry(pose);
     if ([...obstacles.values()].includes('machine')) this.#report('machineContact', events);
     if (obstacles.get('swing') === 'sideWall' && Math.abs(commands.swing) > 0.15)
       this.#report('sideLoad', events);
@@ -116,8 +115,9 @@ export class Worksite {
       const turn = lerp(before.swing, swing, share);
       collected += this.#scrape(reach, turn, height, (cell, { thickness, firm, volume }) => {
         this.#layer.add(cell, thickness, volume);
-        const isHole = firm > 0 && height < -UNDERMINING_DEPTH;
-        if (isHole && this.soil.centreOf(cell).z > -NO_DIG_DISTANCE) this.#report('undermining', events);
+        if (firm > 0 && height < -UNDERMINING_DEPTH && this.#isBesideStabilisers(cell)) {
+          this.#report('undermining', events);
+        }
       });
     }
     const overflow = this.#bucket.add(collected);
@@ -126,6 +126,11 @@ export class Worksite {
       pushedAside += this.#scrape(point.reach, swing, point.height);
     }
     this.soil.deposit(groundPoint(to.reach - 0.15, swing), pushedAside, 0.2);
+  }
+
+  #isBesideStabilisers(cell: number): boolean {
+    const { x, z } = this.soil.centreOf(cell);
+    return z > -NO_DIG_ZONE.distance && Math.abs(x) < NO_DIG_ZONE.halfWidth;
   }
 
   /** Lowers the ground to `height` across the bucket's width and returns the loose volume removed. */

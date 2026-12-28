@@ -15,7 +15,7 @@ import type { Marker, ZoneMeasure } from '#domain/exercises/exercise.ts';
 import { groundPoint } from '#domain/machine/geometry.ts';
 import { MACHINE } from '#domain/machine/spec.ts';
 import type { Observation } from '#domain/worksite/observation.ts';
-import { NO_DIG_DISTANCE } from '#domain/worksite/worksite.ts';
+import { NO_DIG_ZONE } from '#domain/worksite/worksite.ts';
 import { toRadians } from '#shared/math.ts';
 import { box, COLOURS, cylinder, release, solid } from './shapes.ts';
 
@@ -148,7 +148,9 @@ const drawTrench = ({ from, to, width }: Extract<Marker, { kind: 'trench' }>): D
     group.add(box([0.03, 0.02, to - from], line, [(side * width) / 2, JUST_ABOVE_GROUND, middle]));
   }
   for (const end of [from, to]) group.add(box([width, 0.02, 0.03], line, [0, JUST_ABOVE_GROUND, -end]));
-  group.add(box([2.6, 0.01, 0.9], flat(COLOURS.danger, 0.3), [0, JUST_ABOVE_GROUND, 0.45 - NO_DIG_DISTANCE]));
+  const { distance, halfWidth } = NO_DIG_ZONE;
+  const red = flat(COLOURS.danger, 0.3);
+  group.add(box([2 * halfWidth, 0.01, 0.9], red, [0, JUST_ABOVE_GROUND, 0.45 - distance]));
   return { group };
 };
 

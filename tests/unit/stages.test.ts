@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'vitest';
+import { PlaySession } from '#application/play-session.ts';
 import { ENGLISH } from '#content/en.ts';
 import { STAGES } from '#content/stages.ts';
-import { type ControlPattern, ISO_PATTERN, SAE_PATTERN } from '#domain/controls/pattern.ts';
-import type { RunMode } from '#domain/exercises/stage-run.ts';
+import { type ControlPattern, ISO_PATTERN, SAE_PATTERN, type Sticks } from '#domain/controls/pattern.ts';
+import type { RunMode, StageDefinition } from '#domain/exercises/stage-run.ts';
+import { TICK } from '#domain/worksite/observation.ts';
 import { taskText } from '#presentation/ui/format.ts';
+import { seededRandom } from '#shared/random.ts';
 import { runWithExpert } from './support.ts';
 
 /** Every function on an unusual stick, to prove that custom layouts really work. */
@@ -41,6 +44,35 @@ describe('every stage can be passed with the sticks', () => {
       });
     }
   });
+});
+
+/** A beginner who pushes the sticks at random for a while, then follows the hint ring, again and again. */
+const wanderAndFollowHints = (stage: StageDefinition, seed: number): PlaySession => {
+  const random = seededRandom(seed);
+  const session = new PlaySession({ stage, mode: 'practise', pattern: SAE_PATTERN, random });
+  const push = (): number => (random() < 0.4 ? 0 : random() * 2 - 1);
+  const go = (seconds: number, sticks: () => Sticks): void => {
+    for (let time = 0; time < seconds; time += TICK) session.advance(TICK, sticks());
+  };
+  for (let round = 0; round < 4; round += 1) {
+    const astray: Sticks = { left: { x: push(), y: push() }, right: { x: push(), y: push() } };
+    go(1.5 + random() * 2, () => astray);
+    go(6 + random() * 10, () => session.advice);
+  }
+  go(400, () => session.advice);
+  return session;
+};
+
+describe('hints', () => {
+  const stages = STAGES.filter(({ id }) => id >= 1 && id <= 10);
+  test.for(stages.map((stage) => [stage.id, stage] as const))(
+    'lead to the end of stage %i, whatever the player did before',
+    ([, stage]) => {
+      for (const seed of [5, 6, 10]) {
+        expect(wanderAndFollowHints(stage, seed).run.status, `seed ${seed}`).not.toBe('running');
+      }
+    },
+  );
 });
 
 describe('demonstrations', () => {

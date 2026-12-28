@@ -2,10 +2,11 @@ import { clamp, lerp, percentile, progressBetween } from '#shared/math.ts';
 import { type Commands, NO_COMMANDS } from '../controls/movements.ts';
 import type { DigLane, PileSpot } from '../exercises/digging.ts';
 import { type ArmPose, groundPoint } from '../machine/geometry.ts';
+import { MACHINE } from '../machine/spec.ts';
 import type { SoilGrid } from '../soil/soil-grid.ts';
-import type { Observation } from '../worksite/observation.ts';
+import { type Observation, TICK } from '../worksite/observation.ts';
 import { surfaceUnder } from '../worksite/resistance.ts';
-import { bucketFor, type Expert, nearestPose, steer, steerTeeth } from './steering.ts';
+import { bucketFor, type Expert, isBlocked, nearestPose, steer, steerTeeth } from './steering.ts';
 
 export interface DigPlan {
   readonly lane: DigLane;
@@ -22,6 +23,9 @@ const LEVEL = -45;
 const OPEN = 105;
 /** Bucket parts must be this far above the ground before swinging. */
 const SWING_HEIGHT = 0.35;
+const CLOSE = 0.05;
+/** Pushing this long without moving means the soil holds the bucket. */
+const HELD_SECONDS = 0.3;
 /** The near end of a trench slopes, so upper layers start this much closer for each metre still to dig. */
 const END_SLOPE = 0.3;
 
@@ -41,11 +45,12 @@ const surfacesAlong = (soil: SoilGrid, { from, to }: DigLane): { reach: number; 
 /** Takes the next layer off, starting at the far end of what is still too high. */
 const planCut = (soil: SoilGrid, { lane, depth }: DigPlan): CutPlan => {
   const surfaces = surfacesAlong(soil, lane);
-  const highest = percentile(
+  // The very highest places are loose crumbs. Measuring from those would make the layer too thin.
+  const top = percentile(
     surfaces.map(({ height }) => height),
-    0.9,
+    0.8,
   );
-  const height = Math.max(highest - LAYER, depth === undefined ? Number.NEGATIVE_INFINITY : -depth);
+  const height = Math.max(top - LAYER, depth === undefined ? Number.NEGATIVE_INFINITY : -depth);
   const end = depth === undefined ? lane.from : lane.from - END_SLOPE * (depth + height);
   const start = surfaces.findLast((surface) => surface.height > height + 0.04)?.reach ?? lane.to;
   return { start, end, height };
@@ -61,27 +66,30 @@ const lowestPoint = ({ geometry }: Observation): number =>
 const pileTop = (soil: SoilGrid, { reach, swing }: PileSpot): number =>
   Math.max(...[-0.6, -0.3, 0, 0.3, 0.6].map((offset) => soil.heightAt(groundPoint(reach + offset, swing))));
 
+/** Whether the arm is within so many degrees of a pose. The bucket may be at any angle. */
+const isNear = ({ pose }: Observation, target: ArmPose, degrees: number): boolean =>
+  (['boom', 'dipper', 'swing'] as const).every((joint) => Math.abs(pose[joint] - target[joint]) < degrees);
+
 /** Digs layer by layer and heaps the soil on the pile. */
 export const diggingExpert = (plan: DigPlan): Expert => {
   let phase: Phase = 'position';
   let cut: CutPlan | null = null;
+  let heldFor = 0;
 
   const position = (observation: Observation, { start, height }: CutPlan): Commands => {
-    const { pose, geometry, soil } = observation;
-    const isAligned = Math.abs(pose.swing) < 0.4;
-    if (lowestPoint(observation) < SWING_HEIGHT - 0.1 && !isAligned) {
-      return steer(observation, { boom: pose.boom + 8 }, 0.6);
-    }
-    const hover = isAligned ? surfaceUnder(soil, start, 0) + 0.15 : SWING_HEIGHT + 0.1;
+    const { pose, geometry, soil, contact } = observation;
     const { teeth } = geometry;
-    const isAbove = Math.abs(teeth.reach - start) < 0.05 && Math.abs(teeth.height - hover) < 0.06;
-    if (isAligned && isAbove) phase = 'enter';
+    const isAligned = Math.abs(pose.swing) < 0.4;
+    const isAtStart = Math.abs(teeth.reach - start) < CLOSE;
+    const isTooLowToSwing = !isAligned && lowestPoint(observation) < SWING_HEIGHT - 0.1;
+    const isInTheWay = contact !== 'none' && !isAtStart;
+    if (isTooLowToSwing || isInTheWay) return steer(observation, { boom: pose.boom + 8 }, 0.6);
+
+    const hover = isAligned ? surfaceUnder(soil, start, 0) + 0.15 : SWING_HEIGHT + 0.1;
+    if (isAligned && isAtStart && Math.abs(teeth.height - hover) < 0.06) phase = 'enter';
     const attackAngle = pullAngle(start, start);
-    return steerTeeth(
-      observation,
-      { reach: start, height: Math.max(hover, height), attackAngle, swing: 0 },
-      0.8,
-    );
+    const target = { reach: start, height: Math.max(hover, height), attackAngle, swing: 0 };
+    return steerTeeth(observation, target, 0.8);
   };
 
   const enter = (observation: Observation, { start, height }: CutPlan): Commands => {
@@ -98,7 +106,8 @@ export const diggingExpert = (plan: DigPlan): Expert => {
   };
 
   const curl = (observation: Observation): Commands => {
-    if (observation.geometry.attackAngle < LEVEL + 15) phase = 'carry';
+    const isFullyCurled = observation.pose.bucket > MACHINE.joints.bucket.max - 1;
+    if (observation.geometry.attackAngle < LEVEL + 15 || isFullyCurled) phase = 'carry';
     return steer(
       observation,
       { bucket: bucketFor(observation, LEVEL), boom: observation.pose.boom + 3 },
@@ -117,8 +126,7 @@ export const diggingExpert = (plan: DigPlan): Expert => {
     const target = overPile(observation);
     if (!target) return NO_COMMANDS;
     const { pose } = observation;
-    const isThere = Math.abs(pose.swing - target.swing) < 3 && Math.abs(pose.boom - target.boom) < 3;
-    if (isThere) phase = 'dump';
+    if (isNear(observation, target, 3)) phase = 'dump';
     const isClear = lowestPoint(observation) > SWING_HEIGHT;
     const swing = isClear ? target.swing : pose.swing;
     const boom = isClear ? target.boom : pose.boom + 12;
@@ -131,6 +139,8 @@ export const diggingExpert = (plan: DigPlan): Expert => {
       phase = 'position';
       cut = null;
     }
+    const target = overPile(observation);
+    if (target && !isNear(observation, target, 20)) phase = 'carry';
     return steer(observation, { bucket: bucketFor(observation, OPEN) }, 0.8);
   };
 
@@ -141,8 +151,15 @@ export const diggingExpert = (plan: DigPlan): Expert => {
     if (load < 0.02 && phase === 'carry') phase = 'position';
   };
 
+  /** A stalled bucket is freed the way the lesson says: keep curling and raise the boom. */
+  const freeFromStall = (observation: Observation): void => {
+    heldFor = observation.contact !== 'none' && isBlocked(observation) ? heldFor + TICK : 0;
+    if (heldFor > HELD_SECONDS) phase = 'curl';
+  };
+
   return (observation) => {
     catchUp(observation);
+    freeFromStall(observation);
     cut ??= planCut(observation.soil, plan);
     switch (phase) {
       case 'position':

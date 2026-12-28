@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { armGeometry, poseForTeeth } from '#domain/machine/geometry.ts';
+import { armGeometry, poseForTeeth, worldPoint } from '#domain/machine/geometry.ts';
 import { MACHINE } from '#domain/machine/spec.ts';
 import { SoilGrid, SWELL } from '#domain/soil/soil-grid.ts';
+import type { Observation } from '#domain/worksite/observation.ts';
+import { isInsideMachine } from '#domain/worksite/resistance.ts';
 import { WaterBucket } from '#domain/worksite/water.ts';
 import { Worksite } from '#domain/worksite/worksite.ts';
-import { hold, poseAt } from './support.ts';
+import { seededRandom } from '#shared/random.ts';
+import { hold, poseAt, stageById } from './support.ts';
 
 const HIGH = poseAt({ reach: 3.4, height: 1.2, attackAngle: 30, swing: 0 });
 
@@ -79,6 +82,27 @@ describe('movements', () => {
     expect(pulled.seen).toContain('machineContact');
     expect(pulled.teeth.z).toBeLessThan(-0.9);
   });
+
+  test('moving several joints at once does not get it in either', () => {
+    const isInside = ({ geometry, pose }: Observation): boolean =>
+      [geometry.teeth, geometry.heel, geometry.wrist].some((point) =>
+        isInsideMachine(worldPoint(point, pose.swing)),
+      );
+    const { start } = stageById(2);
+    expect(hold(new Worksite({ start }), { dipper: -0.6, boom: 0.5 }, 3).seen).toContain('machineContact');
+
+    const random = seededRandom(5);
+    const push = (): number => random() * 2 - 1;
+    let timesInside = 0;
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      const site = new Worksite({ start });
+      for (let turn = 0; turn < 8; turn += 1) {
+        const commands = { boom: push(), dipper: -random(), bucket: push(), swing: push() };
+        if (isInside(hold(site, commands, 0.5))) timesInside += 1;
+      }
+    }
+    expect(timesInside).toBe(0);
+  });
 });
 
 describe('soil', () => {
@@ -145,6 +169,14 @@ describe('digging', () => {
     const dug = new Worksite({ start: close });
     hold(dug, { boom: -0.4 }, 1);
     expect(hold(dug, { boom: -0.2, dipper: -0.5 }, 3).seen).toContain('undermining');
+  });
+
+  test('a hole far to the side is not next to the stabilisers', () => {
+    const site = new Worksite({ start: poseAt({ reach: 4, height: 0.02, attackAngle: 30, swing: 70 }) });
+    const dug = hold(site, { boom: -0.4 }, 1);
+    expect(dug.teeth.z).toBeGreaterThan(-1.5);
+    expect(dug.teeth.y).toBeLessThan(-0.15);
+    expect(dug.seen).not.toContain('undermining');
   });
 });
 

@@ -16,6 +16,8 @@ const CLOSE_ENOUGH = 0.15;
 /** Stops this many degrees before the end of a joint's travel, so it never arrives at speed. */
 const END_MARGIN = 0.5;
 const GAIN = 5;
+/** Farthest move of the teeth to plan at once, in metres. Short moves keep them on a straight path, off the ground. */
+const LONGEST_MOVE = 0.4;
 
 /** Moves the arm toward a pose with all joints arriving together. `pace` limits the speed, 0..1. */
 export const steer = (observation: Observation, target: Partial<ArmPose>, pace: number): Commands => {
@@ -37,6 +39,15 @@ export const steer = (observation: Observation, target: Partial<ArmPose>, pace: 
   return wanted;
 };
 
+/** True when the ground or the machine holds the arm. A joint pushed at the end of its travel does not count. */
+export const isBlocked = ({ commands, pose, velocity }: Observation): boolean =>
+  MACHINE_FUNCTIONS.every((joint) => Math.abs(velocity[joint]) < 0.5) &&
+  MACHINE_FUNCTIONS.some((joint) => {
+    const { min, max } = MACHINE.joints[joint];
+    const hasRoom = commands[joint] > 0 ? pose[joint] < max : pose[joint] > min;
+    return Math.abs(commands[joint]) > 0.05 && hasRoom;
+  });
+
 /** Bucket joint angle that gives the teeth an attack angle at the current arm position. */
 export const bucketFor = ({ pose, geometry }: Observation, attackAngle: number): number =>
   pose.bucket + geometry.attackAngle - attackAngle;
@@ -53,8 +64,35 @@ export const nearestPose = (target: ToothTarget): ArmPose | null => {
 };
 
 export const steerTeeth = (observation: Observation, target: ToothTarget, pace: number): Commands => {
-  const pose = nearestPose(target);
+  const { reach } = observation.geometry.teeth;
+  const move = clamp(target.reach - reach, -LONGEST_MOVE, LONGEST_MOVE);
+  const pose = nearestPose({ ...target, reach: reach + move });
   return pose ? steer(observation, pose, pace) : NO_COMMANDS;
+};
+
+const HELD_SECONDS = 0.25;
+const FREEING_SECONDS = 0.75;
+
+/**
+ * Helps out a learner who has pushed the arm against the ground or the machine. It lifts the arm, and if that is
+ * blocked too, it moves the bucket away from the machine.
+ */
+export const freeing = (expert: Expert): Expert => {
+  let isLifting = false;
+  let heldFor = 0;
+  let until = 0;
+  return (observation) => {
+    const { time, pose } = observation;
+    const wanted = expert(observation);
+    heldFor = isBlocked(observation) ? heldFor + TICK : 0;
+    if (heldFor > HELD_SECONDS) {
+      isLifting = time > until || !isLifting;
+      heldFor = 0;
+      until = time + FREEING_SECONDS;
+    }
+    if (time > until) return wanted;
+    return steer(observation, isLifting ? { boom: pose.boom + 10 } : { dipper: pose.dipper + 10 }, 0.5);
+  };
 };
 
 /** Eases the sticks, so the expert never jerks. `rate` is the change per second. */
