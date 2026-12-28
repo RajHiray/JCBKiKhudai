@@ -29,7 +29,7 @@ Then open <http://localhost:5173>.
 | 9 and 10  | Filling the bucket, then the full dig, swing, dump and repeat cycle |
 | 11 and 12 | Digging a level trench, then a whole job without hints              |
 
-For each practice stage you read a short lesson, watch the movement, practise it at half speed with hints, and then take a test. Passing opens the next stage. Free Dig, an open field with no score, opens after stage 9.
+In stages 1 to 11 you read a short lesson, watch the movement, practise it at half speed with hints, and then take a test. The final job is a test straight away. Each pass opens the next stage. Free Dig, an open field with no score, opens after stage 9.
 
 ## Controls
 
