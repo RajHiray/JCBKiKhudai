@@ -36,7 +36,7 @@ The simulation always advances in steps of 1/60 of a second, however fast the sc
 - **One table for all inputs.** `domain/controls/pattern.ts` is the only place that links sticks to movements. Its tests compare every direction with the table in [the plan](../PLAN.md#1-confirm-your-control-pattern-first).
 - **The arm is not a physics simulation.** Each stick sets the speed of one joint, with limits and gentle acceleration. The soil then slows or stops the joint.
 - **Soil has two layers per cell.** Firm soil keeps vertical trench walls. Loose soil slumps. Dug soil grows by 25%, as it does in real life.
-- **The expert operator plays with real sticks.** It gives the Watch demonstrations and the practice hints, and tests use it to prove that every stage can be passed.
+- **The expert operator plays with real sticks.** It gives the Watch demonstrations and the practice hints, and tests use it to prove that every stage can be passed. Other tests push the sticks at random first, to prove that the hints always lead back.
 - **Missing words are compile errors.** Every instruction has a fixed name, so a new language cannot leave a gap.
 
 ## Where to change things

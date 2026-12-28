@@ -81,13 +81,14 @@ Hold `Shift` to move slowly on the keyboard. Press `Esc` to pause. You can switc
 
 ## If something goes wrong
 
-| What you see                                | What to do                                                                         |
-| ------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `node` or `npm` is not recognised           | Install Node.js, then close and reopen the terminal                                |
-| PowerShell says running scripts is disabled | Use Command Prompt instead of PowerShell                                           |
-| `npm ci` warns about an unsupported engine  | Your Node.js is older than 24. Install a newer one                                 |
-| The game says it cannot show 3D graphics    | Turn on hardware acceleration in the browser's settings, or try another browser    |
-| The game is slow                            | In the game, go to **Settings > Picture** and choose **Faster, for older devices** |
-| Port 5173 is busy                           | The game starts on the next free port. Use the address shown in the terminal       |
-| `localhost:4173` shows an old version       | Reload twice. The offline copy updates in the background                           |
-| Browser tests cannot find Chrome            | Install Google Chrome                                                              |
+| What you see                                | What to do                                                                                                |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `node` or `npm` is not recognised           | Install Node.js, then close and reopen the terminal                                                       |
+| PowerShell says running scripts is disabled | Use Command Prompt instead of PowerShell                                                                  |
+| `npm ci` warns about an unsupported engine  | Your Node.js is older than 24. Install a newer one                                                        |
+| The game says it cannot show 3D graphics    | Turn on hardware acceleration in the browser's settings, or try another browser                           |
+| The game is slow                            | In the game, go to **Settings > Picture** and choose **Faster, for older devices**                        |
+| The gamepad does nothing                    | Press any button on it once. If that does not help, try Chrome or Edge, which recognise the most gamepads |
+| Port 5173 is busy                           | The game starts on the next free port. Use the address shown in the terminal                              |
+| `localhost:4173` shows an old version       | Reload twice. The offline copy updates in the background                                                  |
+| Browser tests cannot find Chrome            | Install Google Chrome                                                                                     |

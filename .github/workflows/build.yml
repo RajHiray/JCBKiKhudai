@@ -79,16 +79,29 @@ jobs:
             src-tauri/target
           key: rust-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock', 'src-tauri/Cargo.toml') }}
 
+      # The reused folder can still hold the installer of an earlier version.
+      - name: Remove old installers
+        run: rm -rf src-tauri/target/release/bundle
+        shell: bash
       - name: Build
         run: npm run desktop:build
 
-      - name: Keep the installer and the portable app
+      - name: Give the files clear names
+        shell: bash
+        run: |
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe JCBkiKhudai-setup.exe
+          cp src-tauri/target/release/jcbkikhudai.exe JCBkiKhudai-portable.exe
+      - name: Keep the installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: JCBkiKhudai-windows
-          path: |
-            src-tauri/target/release/bundle/nsis/*-setup.exe
-            src-tauri/target/release/jcbkikhudai.exe
+          path: JCBkiKhudai-setup.exe
+          archive: false
+          if-no-files-found: error
+      - name: Keep the portable app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: JCBkiKhudai-portable.exe
+          archive: false
           if-no-files-found: error
 
   android:
@@ -118,6 +131,6 @@ jobs:
       - name: Keep the app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: JCBkiKhudai-android
           path: JCBkiKhudai.apk
+          archive: false
           if-no-files-found: error

@@ -6,14 +6,17 @@ To simply play, see [Run the game on your computer](RUNNING-LOCALLY.md). This pa
 
 The **Build** workflow runs on every pull request, on every push to `main`, and when you start it yourself from the **Actions** tab. It checks the code first and only then builds the apps.
 
+GitHub holds the run when Copilot pushed the change. In that case, press **Approve and run workflows** on the pull request first.
+
 To download the results, open a finished run and scroll to **Artifacts**:
 
-| Artifact                  | What is inside                     | How to use it                                        |
-| ------------------------- | ---------------------------------- | ---------------------------------------------------- |
-| `JCBkiKhudai-single-file` | One HTML file                      | Unzip it and double-click the file                   |
-| `JCBkiKhudai-web`         | The web version                    | Unzip it onto any web server                         |
-| `JCBkiKhudai-windows`     | An installer and a portable `.exe` | Run the installer, or run the portable file directly |
-| `JCBkiKhudai-android`     | `JCBkiKhudai.apk`                  | Copy it to an Android phone and open it              |
+| Artifact                   | What it is                       | How to use it                                   |
+| -------------------------- | -------------------------------- | ----------------------------------------------- |
+| `JCBkiKhudai-setup.exe`    | Windows installer                | Run it, then start the game from the Start menu |
+| `JCBkiKhudai-portable.exe` | Windows app without an installer | Double-click it                                 |
+| `JCBkiKhudai.apk`          | Android app                      | Copy it to an Android phone and open it         |
+| `JCBkiKhudai-single-file`  | Zip with one HTML file           | Unzip it and double-click the file              |
+| `JCBkiKhudai-web`          | Zip with the web version         | Unzip it onto any web server                    |
 
 GitHub asks you to sign in before you can download artifacts, and deletes them after 90 days by default.
 
