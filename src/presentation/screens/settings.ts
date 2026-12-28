@@ -97,7 +97,7 @@ export const settingsScreen = (context: GameContext): Screen => {
   return {
     element: element(
       'main',
-      { class: 'page with-sticks' },
+      { class: 'page with-sticks preview' },
       element(
         'div',
         { class: 'card stack' },

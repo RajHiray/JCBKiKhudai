@@ -31,25 +31,33 @@ export const element = <Tag extends keyof HTMLElementTagNameMap>(
 
 export type ButtonLook = 'primary' | 'plain' | 'quiet';
 
+/** A click this soon after a tap, in milliseconds, comes from the same finger. */
+const SAME_TAP = 500;
+
 export const button = (
   label: string,
   onClick: () => void,
   look: ButtonLook = 'plain',
   attributes: Readonly<Record<string, string>> = {},
-): HTMLButtonElement =>
-  element(
+): HTMLButtonElement => {
+  let tappedAt = Number.NEGATIVE_INFINITY;
+  const created = element(
     'button',
-    { class: `button ${look}`, attributes: { type: 'button', ...attributes }, on: { click: onClick } },
+    { class: `button ${look}`, attributes: { type: 'button', ...attributes } },
     label,
   );
-
-/** Also reacts to a second finger. Browsers send no click for it while the first finger holds a stick. */
-export const withSecondFinger = (target: HTMLButtonElement, onTap: () => void): HTMLButtonElement => {
-  target.addEventListener('pointerup', ({ pointerType, isPrimary, clientX, clientY }) => {
-    const isStillOver = target.contains(document.elementFromPoint(clientX, clientY));
-    if (pointerType === 'touch' && !isPrimary && isStillOver) onTap();
+  created.addEventListener('click', ({ timeStamp }) => {
+    if (timeStamp - tappedAt > SAME_TAP) onClick();
   });
-  return target;
+  // Browsers send no click for a second finger while the first one holds a stick.
+  created.addEventListener('pointerup', ({ pointerType, isPrimary, clientX, clientY, timeStamp }) => {
+    const isSecondFinger = pointerType === 'touch' && !isPrimary;
+    const isStillOver = created.contains(document.elementFromPoint(clientX, clientY));
+    if (!isSecondFinger || !isStillOver || created.disabled) return;
+    tappedAt = timeStamp;
+    onClick();
+  });
+  return created;
 };
 
 /** The heading a screen starts with. It takes the focus, so screen readers announce the new screen. */

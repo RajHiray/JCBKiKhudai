@@ -21,6 +21,7 @@ export type Mistake =
   | 'tooDeep'
   | 'tooShallow'
   | 'nearEdge'
+  | 'outsideLane'
   | 'sideLoad'
   | 'stall'
   | 'jerk'

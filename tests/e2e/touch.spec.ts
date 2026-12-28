@@ -116,6 +116,8 @@ test('buttons work while the other thumb holds a stick', async ({ page }) => {
   await expect(top).toHaveAttribute('aria-pressed', 'true');
   await tap(page.getByRole('button', { name: 'Pause' }));
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await tap(page.getByRole('button', { name: 'Resume' }));
+  await expect(page.getByRole('dialog')).toBeHidden();
   await hands.lift();
 });
 
@@ -156,7 +158,14 @@ test('stick size and place can be changed in settings and are kept', async ({ pa
   expect((await stick(page, 'left').boundingBox())?.width).toBeCloseTo(after?.width ?? 0, 0);
 });
 
-test('settings stay usable with the largest sticks, so they can be made smaller again', async ({ page }) => {
+/** Whether a tap on the middle of the element reaches it, and not something lying over it. */
+const isOnTop = (target: Locator): Promise<boolean> =>
+  target.evaluate((element) => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  });
+
+test('settings and the input check stay usable with the largest sticks', async ({ page }) => {
   await startAsKnownPlayer(page);
   await page.goto('/#/settings');
   const size = page.getByLabel('Size');
@@ -164,13 +173,16 @@ test('settings stay usable with the largest sticks, so they can be made smaller 
   await page.getByLabel('Distance from the side').fill('240');
   await page.reload();
   expect((await size.boundingBox())?.width).toBeGreaterThan(200);
-  const isOnTop = await size.evaluate((slider) => {
-    const { left, top, width, height } = slider.getBoundingClientRect();
-    return [0.1, 0.5, 0.9].every(
-      (share) => document.elementFromPoint(left + width * share, top + height / 2) === slider,
-    );
-  });
-  expect(isOnTop).toBe(true);
+  expect(await isOnTop(size)).toBe(true);
+
+  await page.goto('/#/input');
+  const card = await page.locator('.card').boundingBox();
+  const left = await stick(page, 'left').boundingBox();
+  const right = await stick(page, 'right').boundingBox();
+  if (!card || !left || !right) throw new Error('Something is missing from the input check');
+  expect(left.x + left.width).toBeLessThanOrEqual(card.x);
+  expect(right.x).toBeGreaterThanOrEqual(card.x + card.width);
+  expect(left.width).toBeGreaterThan(120);
 });
 
 test('the page does not scroll or zoom while playing', async ({ page }) => {

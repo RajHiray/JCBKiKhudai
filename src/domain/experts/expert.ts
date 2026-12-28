@@ -23,6 +23,8 @@ const RAISED = 16;
 const DRIFT = 12;
 /** ...to within this many degrees. */
 const TIDY = 2;
+/** After touching the ground, the bucket is lifted this many metres before other parts move. */
+const WELL_CLEAR = 0.4;
 
 const lift = (observation: Observation): Commands =>
   steer(observation, { boom: observation.pose.boom + 10 }, 0.5);
@@ -31,24 +33,27 @@ const stopsExpert = (exercise: StopsExercise): Expert => {
   const { measure } = exercise;
   const used = measure === 'attackAngle' ? 'bucket' : measure;
   const unused = MACHINE_FUNCTIONS.filter((joint) => joint !== used);
+  const startsByRaising = !exercise.isPrepared;
   let home: ArmPose | null = null;
+  let isLifting = false;
   let isTidying = false;
 
   /** A learner can move any part, so the others go back to where the markers are safe to reach. */
   const tidyUp = (observation: Observation, usual: ArmPose): Commands | null => {
-    const { pose, contact } = observation;
-    const isTouching = contact !== 'none';
-    const target = { ...usual, [used]: pose[used] };
+    const { pose, contact, clearance } = observation;
+    const boom = startsByRaising ? Math.max(usual.boom, pose.boom) : usual.boom;
+    const target = { ...usual, boom, [used]: pose[used] };
     const drift = Math.max(...unused.map((joint) => Math.abs(pose[joint] - target[joint])));
-    isTidying = isTouching || drift > (isTidying ? TIDY : DRIFT);
+    isLifting = contact !== 'none' || (isLifting && clearance < WELL_CLEAR);
+    isTidying = isLifting || drift > (isTidying ? TIDY : DRIFT);
     if (!isTidying) return null;
-    return isTouching ? lift(observation) : steer(observation, target, 0.5);
+    return isLifting ? lift(observation) : steer(observation, target, 0.5);
   };
 
   return (observation) => {
     const { target } = exercise;
     const { pose } = observation;
-    home ??= { ...pose, boom: pose.boom + (exercise.isPrepared ? 0 : RAISED) };
+    home ??= { ...pose, boom: pose.boom + (startsByRaising ? RAISED : 0) };
     if (!target || exercise.isPersonInArea) return NO_COMMANDS;
     if (!exercise.isPrepared) return lift(observation);
     const tidying = tidyUp(observation, home);

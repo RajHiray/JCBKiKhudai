@@ -2,12 +2,20 @@ import { describe, expect, test } from 'vitest';
 import { PlaySession } from '#application/play-session.ts';
 import { ENGLISH } from '#content/en.ts';
 import { STAGES } from '#content/stages.ts';
-import { type ControlPattern, ISO_PATTERN, SAE_PATTERN, type Sticks } from '#domain/controls/pattern.ts';
+import { type Commands, NO_COMMANDS } from '#domain/controls/movements.ts';
+import {
+  type ControlPattern,
+  commandsFromSticks,
+  ISO_PATTERN,
+  SAE_PATTERN,
+  type Sticks,
+  sticksFromCommands,
+} from '#domain/controls/pattern.ts';
 import type { RunMode, StageDefinition } from '#domain/exercises/stage-run.ts';
 import { TICK } from '#domain/worksite/observation.ts';
 import { taskText } from '#presentation/ui/format.ts';
 import { seededRandom } from '#shared/random.ts';
-import { runWithExpert } from './support.ts';
+import { runWithExpert, stageById } from './support.ts';
 
 /** Every function on an unusual stick, to prove that custom layouts really work. */
 const CUSTOM_PATTERN: ControlPattern = {
@@ -63,13 +71,48 @@ const wanderAndFollowHints = (stage: StageDefinition, seed: number): PlaySession
   return session;
 };
 
+/** Holds the sticks for a while, may lower the bucket to the ground, and then follows the hints to the first marker. */
+const strayThenFollowHints = (stage: StageDefinition, stray: Partial<Commands>, isLowered: boolean) => {
+  const random = seededRandom(1);
+  const session = new PlaySession({ stage, mode: 'practise', pattern: SAE_PATTERN, random });
+  const push = (commands: Partial<Commands>): void => {
+    session.advance(TICK, sticksFromCommands({ ...NO_COMMANDS, ...commands }, SAE_PATTERN));
+  };
+  for (let time = 0; time < 2; time += TICK) push(stray);
+  while (isLowered && session.run.observation.contact === 'none') push({ boom: -0.6 });
+  let touches = 0;
+  let wasLoweringBoom = false;
+  while (session.run.exercise.progress.done === 0 && session.run.observation.time < 60) {
+    const { advice } = session;
+    wasLoweringBoom ||= commandsFromSticks(advice, SAE_PATTERN).boom < -0.05;
+    touches += session.advance(TICK, advice).filter((mistake) => mistake === 'touchedGround').length;
+  }
+  return { done: session.run.exercise.progress.done, touches, wasLoweringBoom };
+};
+
 describe('hints', () => {
+  test.for([2, 4])('leave a boom alone that is raised higher than stage %i needs', (id) => {
+    const { done, wasLoweringBoom } = strayThenFollowHints(stageById(id), { boom: 0.8 }, false);
+    expect({ done, wasLoweringBoom }).toEqual({ done: 1, wasLoweringBoom: false });
+  });
+
+  test.for<[string, Partial<Commands>]>([
+    ['the dipper far out', { dipper: 1 }],
+    ['the bucket curled', { bucket: 1 }],
+  ])('lift well clear after touching the ground with %s', ([, stray]) => {
+    const { done, touches } = strayThenFollowHints(stageById(1), stray, true);
+    expect({ done, touches }).toEqual({ done: 1, touches: 0 });
+  });
+
   const stages = STAGES.filter(({ id }) => id >= 1 && id <= 10);
   test.for(stages.map((stage) => [stage.id, stage] as const))(
     'lead to the end of stage %i, whatever the player did before',
     ([, stage]) => {
-      for (const seed of [5, 6, 10]) {
-        expect(wanderAndFollowHints(stage, seed).run.status, `seed ${seed}`).not.toBe('running');
+      // Spilled water or poorly filled buckets can already have failed the run before the hints take over.
+      const isEndEnough = stage.exercise.kind === 'carryWater' || stage.exercise.kind === 'cycles';
+      const wanted = isEndEnough ? /passed|failed/ : /passed/;
+      for (const seed of [2, 10, 37, 53]) {
+        expect(wanderAndFollowHints(stage, seed).run.status, `seed ${seed}`).toMatch(wanted);
       }
     },
   );
@@ -111,6 +154,15 @@ describe('demonstrations', () => {
     expect(run.status).toBe('passed');
     const handling = new Set(['impact', 'stall']);
     expect(run.mistakes.filter((mistake) => id < 9 || !handling.has(mistake))).toEqual([]);
+  });
+
+  test('fill every bucket with a layer of the right depth', () => {
+    for (const mode of ['watch', 'practise', 'test'] as const) {
+      const { mistakes } = runWithExpert(stageById(9), mode, SAE_PATTERN);
+      expect(mistakes).not.toContain('underfilled');
+      expect(mistakes).not.toContain('tooShallow');
+      expect(mistakes).not.toContain('tooDeep');
+    }
   });
 
   test('are short enough to watch', () => {

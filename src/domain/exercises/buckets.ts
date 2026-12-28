@@ -34,6 +34,9 @@ export interface CyclesDefinition extends BucketsDefinition {
 
 /** Share of a bucket that may drop beside the lane before it counts as dumping too close. */
 const NEAR_EDGE_LIMIT = 0.02;
+/** The middle of the teeth may be this many metres beside the lane while digging. */
+const LANE_MARGIN = 0.25;
+const EMPTY = 0.05;
 
 abstract class BucketsExercise<Definition extends BucketsDefinition> implements Exercise {
   readonly procedure = null;
@@ -105,6 +108,9 @@ export class FillExercise extends BucketsExercise<FillDefinition> {
 /** Dig, swing, dump and return, again and again. */
 export class CyclesExercise extends BucketsExercise<CyclesDefinition> {
   #nearEdge = 0;
+  #load = 0;
+  /** Soil in the bucket from the lane, less the soil from elsewhere. */
+  #fromLane = 0;
 
   get status(): ExerciseStatus {
     if (this.done < this.definition.buckets) return 'running';
@@ -117,7 +123,13 @@ export class CyclesExercise extends BucketsExercise<CyclesDefinition> {
 
   update(observation: Observation): readonly Mistake[] {
     const { lane, setback, buckets, minFill } = this.definition;
-    const { spill } = observation;
+    const { spill, load, teeth } = observation;
+    const gained = load - this.#load;
+    this.#load = load;
+    if (gained > 0) this.#fromLane += distanceFromLane(teeth, lane) < LANE_MARGIN ? gained : -gained;
+    const isFromLane = this.#fromLane > 0;
+    if (load < EMPTY) this.#fromLane = 0;
+
     if (spill) {
       const distance = distanceFromLane(spill.at, lane);
       // Soil may fall back into the lane while digging, but once it is carried it has to leave the lane.
@@ -125,13 +137,17 @@ export class CyclesExercise extends BucketsExercise<CyclesDefinition> {
       if (distance < setback && !isAllowedInLane) this.#nearEdge += spill.volume;
     }
     const moment = this.bucketful.update(observation);
-    if (moment === 'lifted') this.fills.add(this.bucketful.fill);
+    if (moment === 'lifted') {
+      this.fills.add(this.bucketful.fill);
+      return isFromLane ? [] : ['outsideLane'];
+    }
     if (moment !== 'emptied') return [];
 
     const isTooClose = this.#nearEdge > NEAR_EDGE_LIMIT;
     this.#nearEdge = 0;
-    this.quality.add(isTooClose ? 0 : 1);
+    this.quality.add(isFromLane && !isTooClose ? 1 : 0);
     if (isTooClose) return ['nearEdge'];
+    if (!isFromLane) return [];
     this.done += 1;
     return this.done === buckets && this.fills.value < minFill ? ['underfilled'] : [];
   }

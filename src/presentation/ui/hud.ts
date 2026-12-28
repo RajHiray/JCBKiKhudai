@@ -2,7 +2,7 @@ import type { GameText } from '#content/text.ts';
 import type { Gauge, Mistake } from '#domain/exercises/exercise.ts';
 import type { CameraView, StageRun } from '#domain/exercises/stage-run.ts';
 import { clamp, progressBetween } from '#shared/math.ts';
-import { button, element, setText, withSecondFinger } from '../ui/dom.ts';
+import { button, element, setText } from '../ui/dom.ts';
 import { clockText, fill, progressText, taskText } from '../ui/format.ts';
 
 const VIEWS: readonly CameraView[] = ['cab', 'side', 'top'];
@@ -89,7 +89,7 @@ export class Hud {
         onView(name);
       };
       const isChosen = { 'aria-pressed': String(name === view) };
-      return withSecondFinger(button(names[name], choose, 'plain', isChosen), choose);
+      return button(names[name], choose, 'plain', isChosen);
     });
     this.#notice.hidden = true;
     this.element = element(
@@ -110,7 +110,7 @@ export class Hud {
           'div',
           { class: 'hud-buttons' },
           !isViewFixed && element('div', { class: 'view-buttons' }, ...viewButtons),
-          withSecondFinger(button(text.screens.pause, onPause), onPause),
+          button(text.screens.pause, onPause),
         ),
       ),
     );

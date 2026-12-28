@@ -70,28 +70,30 @@ export const steerTeeth = (observation: Observation, target: ToothTarget, pace: 
   return pose ? steer(observation, pose, pace) : NO_COMMANDS;
 };
 
+/** How to get a held arm moving, in the order to try: lift it, move away from the machine, fold the bucket. */
+const WAYS_OUT = ['boom', 'dipper', 'bucket'] as const;
 const HELD_SECONDS = 0.25;
 const FREEING_SECONDS = 0.75;
+/** Held again this soon means the last try did not help. */
+const AGAIN_SECONDS = 1;
 
-/**
- * Helps out a learner who has pushed the arm against the ground or the machine. It lifts the arm, and if that is
- * blocked too, it moves the bucket away from the machine.
- */
+/** Helps out a learner who has pushed the arm against the ground or the machine. */
 export const freeing = (expert: Expert): Expert => {
-  let isLifting = false;
+  let attempt = 0;
   let heldFor = 0;
-  let until = 0;
+  let until = Number.NEGATIVE_INFINITY;
   return (observation) => {
     const { time, pose } = observation;
     const wanted = expert(observation);
     heldFor = isBlocked(observation) ? heldFor + TICK : 0;
     if (heldFor > HELD_SECONDS) {
-      isLifting = time > until || !isLifting;
+      attempt = time > until + AGAIN_SECONDS ? 0 : attempt + 1;
       heldFor = 0;
       until = time + FREEING_SECONDS;
     }
     if (time > until) return wanted;
-    return steer(observation, isLifting ? { boom: pose.boom + 10 } : { dipper: pose.dipper + 10 }, 0.5);
+    const joint = WAYS_OUT[attempt % WAYS_OUT.length] ?? 'boom';
+    return steer(observation, { [joint]: pose[joint] + 10 }, 0.5);
   };
 };
 

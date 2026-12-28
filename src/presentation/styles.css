@@ -16,6 +16,7 @@
   --stick-size: 170px;
   --stick-side: 48px;
   --stick-bottom: 48px;
+  --notch: max(env(safe-area-inset-left), env(safe-area-inset-right));
   font-family: system-ui, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
 }
@@ -435,17 +436,26 @@ input[type="checkbox"] {
 }
 
 @media (width >= 760px) {
-  /* Large sticks can reach the middle of a phone. The page stays wide enough, and on top, to change them back. */
   .page.with-sticks {
-    max-width: max(380px, calc(100vw - 2 * (var(--stick-size) + var(--stick-side) + 12px)));
+    max-width: max(380px, calc(100vw - 2 * (var(--stick-size) + var(--stick-side) + var(--notch) + 12px)));
     padding-bottom: 24px;
   }
 
+  /* On a phone, large sticks shrink and move out until they fit beside the narrowest page. */
+  .page.with-sticks:not(.preview) .pad {
+    --pad-size: min(var(--stick-size), 50vw - 206px - var(--notch));
+    --pad-side: min(var(--stick-side), 50vw - 198px - var(--notch) - var(--pad-size));
+  }
+
   .page.with-sticks .card {
-    position: relative;
-    z-index: 6;
     width: min(100%, 680px);
     margin: 0 auto;
+  }
+
+  /* Settings shows them where they will really be, so there the card goes on top. */
+  .page.with-sticks.preview .card {
+    position: relative;
+    z-index: 6;
   }
 }
 

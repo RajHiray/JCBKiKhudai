@@ -168,6 +168,20 @@ test('emptying the bucket where it was filled is not a cycle', () => {
   expect(run.exercise.progress.done).toBe(0);
 });
 
+test('a bucket filled beside the lane is not a cycle, wherever it is emptied', () => {
+  const stage = stageById(10);
+  const run = start({ ...stage, start: { ...stage.start, swing: -40 } }, 'practise');
+  const mistakes = [
+    ...press(run, { boom: -0.5 }, 3),
+    ...press(run, { dipper: -0.5 }, 4),
+    ...press(run, { bucket: 0.8 }, 5),
+    ...press(run, { boom: 0.6 }, 4),
+    ...press(run, { bucket: -1 }, 5),
+  ];
+  expect(mistakes).toContain('outsideLane');
+  expect(run.exercise.progress.done).toBe(0);
+});
+
 test('setup steps only count in the right order', () => {
   const answerExpected = (run: StageRun): void => {
     const expected = run.exercise.procedure?.expected;
