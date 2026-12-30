@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>JCBkiKhudai</title>
+  <rect width="512" height="512" fill="#f0a31c"/>
+  <path d="M0 392h512v120H0z" fill="#6b4a2e"/>
+  <path d="M250 392h146c-8 44-34 66-74 66s-64-22-72-66z" fill="#3f2a18"/>
+  <g fill="none" stroke="#1d2127" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M116 330 178 158l76-28 130 60" stroke-width="40"/>
+    <path d="m384 190-34 132" stroke-width="32"/>
+  </g>
+  <path d="M364 308c30 26 32 70 2 100l-88 6-6-26 44-12 6-62z" fill="#1d2127"/>
+  <path d="M74 326h86v66H74z" fill="#1d2127"/>
+  <circle cx="384" cy="190" r="13" fill="#f0a31c"/>
+  <circle cx="350" cy="322" r="11" fill="#f0a31c"/>
+</svg>
